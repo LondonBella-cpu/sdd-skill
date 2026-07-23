@@ -1,143 +1,108 @@
-# SDD Installation & Setup Guide
+# GitHub Spec Kit Setup for Codex
 
-## Installation Methods
+Read this file only when the user asks for full GitHub Spec Kit, installation help, or generated `$speckit-*` workflows.
 
-### Method 1: Persistent Installation (Recommended)
+## Lightweight SDD Does Not Require Spec Kit
+
+For most Codex tasks, use the lightweight workflow in `SKILL.md`:
+
+```text
+idea -> spec -> tasks -> user review -> implement -> validate
+```
+
+Install Spec Kit only when the user wants durable `.speckit/` artifacts or generated Spec Kit commands/skills.
+
+## Prerequisites
+
+- Git
+- Python 3.11+
+- `uv`
+- A supported AI coding agent
+
+## Install Specify CLI
+
+Persistent install:
 
 ```bash
 uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
 ```
 
-**Benefits:**
-- Tool stays installed and available in PATH
-- Better tool management: `uv tool list`, `uv tool upgrade`, `uv tool uninstall`
-- Cleaner shell configuration
-
-**Usage after installation:**
-```bash
-specify init <PROJECT_NAME>
-specify check
-```
-
-**Upgrade:**
-```bash
-uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git
-```
-
-### Method 2: One-time Usage
+One-time usage:
 
 ```bash
-uvx --from git+https://github.com/github/spec-kit.git specify init <PROJECT_NAME>
+uvx --from git+https://github.com/github/spec-kit.git specify --help
 ```
 
-## Verify Installation
+Verify:
 
 ```bash
 specify check
 ```
 
-This checks for:
-- git
-- AI coding agents (claude, gemini, copilot, cursor, windsurf, etc.)
-- Other required tools
+## Initialize for Codex
 
-## Prerequisites
+Existing project:
 
-- Linux/macOS/Windows
-- Supported AI coding agent
-- `uv` for package management
-- Python 3.11+
-- Git
-
-## Environment Variables
-
-### SPECIFY_FEATURE
-
-**Purpose**: Override feature detection for non-Git repositories
-
-**Usage**:
 ```bash
-export SPECIFY_FEATURE=001-photo-albums
+specify init --here --integration codex
 ```
 
-**When needed**: Working on a specific feature when not using Git branches
+New project:
 
-**Important**: Must be set in the context of the agent before using `/speckit.plan` or follow-up commands
+```bash
+specify init my-project --integration codex
+```
+
+Expected Codex-oriented output includes Spec Kit artifacts and generated Codex skills or commands under project agent folders such as `.agents/skills`.
+
+## Common Commands
+
+After initialization, use generated Spec Kit capabilities when available:
+
+```text
+$speckit-constitution
+$speckit-specify
+$speckit-plan
+$speckit-tasks
+$speckit-implement
+```
+
+Exact generated names can vary by Spec Kit version. Inspect `.agents/skills` or the initialization output if a command is not available.
 
 ## Troubleshooting
 
-### Git Credential Manager on Linux
+`specify: command not found`
 
-If having Git authentication issues on Linux:
+- Run `uv tool list`.
+- Ensure the `uv` tool bin directory is on `PATH`.
 
-```bash
-#!/usr/bin/env bash
-set -e
-echo "Downloading Git Credential Manager v2.6.1..."
-wget https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux_amd64.2.6.1.deb
-echo "Installing Git Credential Manager..."
-sudo dpkg -i gcm-linux_amd64.2.6.1.deb
-echo "Configuring Git to use GCM..."
-git config --global credential.helper manager
-echo "Cleaning up..."
-rm gcm-linux_amd64.2.6.1.deb
-```
+Generated commands are not available in Codex
 
-### Common Issues
+- Confirm the project was initialized with `--integration codex`.
+- Inspect `.agents/skills`.
+- Restart or reload the agent session if needed.
 
-**Issue**: "specify: command not found"
-- **Solution**: Ensure `uv` is installed and PATH is configured correctly
-- **Check**: Run `uv tool list` to verify installation
+Feature detection is wrong
 
-**Issue**: Slash commands not available in AI agent
-- **Solution**: Ensure you ran `specify init` in the project directory
-- **Check**: Look for `.claude/commands/` directory with command definitions
-
-**Issue**: Feature detection not working
-- **Solution**: Either use Git branches or set `SPECIFY_FEATURE` environment variable
-- **Check**: Verify you're on the correct Git branch or the env var is set in agent context
-
-**Issue**: AI agent not generating expected artifacts
-- **Solution**: Ensure you're following the workflow sequence in order
-- **Check**: Review previous artifacts for completeness before proceeding
-
-## Initialization Options
-
-### Basic Initialization
+- Work from the intended Git branch.
+- If needed, set `SPECIFY_FEATURE` before running follow-up commands:
 
 ```bash
-# Basic initialization
-specify init my-project
-
-# With specific AI assistant
-specify init my-project --ai claude
-specify init my-project --ai cursor-agent
-specify init my-project --ai windsurf
-specify init my-project --ai copilot
-
-# Initialize in current directory
-specify init . --ai claude
-# or
-specify init --here --ai claude
-
-# Force merge into non-empty directory
-specify init . --force --ai claude
-
-# With PowerShell scripts (Windows/cross-platform)
-specify init my-project --ai copilot --script ps
-
-# Skip git initialization
-specify init my-project --ai gemini --no-git
-
-# Debug mode
-specify init my-project --ai claude --debug
-
-# With GitHub token (corporate environments)
-specify init my-project --ai claude --github-token ghp_your_token_here
+export SPECIFY_FEATURE=001-feature-name
 ```
 
-## Resources
+Network or corporate GitHub issues
 
-- GitHub Spec-Kit Repository: https://github.com/github/spec-kit
-- Issues/Support: https://github.com/github/spec-kit/issues
-- License: MIT
+- Retry with your configured GitHub authentication.
+- If your environment requires a token, follow the current GitHub Spec Kit documentation for token support.
+
+## When To Prefer Full Spec Kit
+
+Use full Spec Kit when:
+
+- the change spans several days or teams
+- requirements must be preserved as formal artifacts
+- many features need status tracking
+- you want generated implementation tasks and consistency checks
+
+For small or exploratory changes, prefer the lightweight SDD workflow in `SKILL.md`.

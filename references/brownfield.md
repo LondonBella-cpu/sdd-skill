@@ -1,5 +1,7 @@
 # Brownfield Workflow: Bringing SDD to Existing Codebases
 
+Codex adapter note: references inherited from the original skill may mention Claude or slash commands. In Codex, interpret "Claude" as "Codex" and prefer the lightweight review gate in `SKILL.md` unless the user explicitly enables full Spec Kit.
+
 **Note:** All summarization sections in this guide should use the **10-point summary template** from SKILL.md, with feature status tracking when applicable.
 
 ## When to Use Brownfield Workflow

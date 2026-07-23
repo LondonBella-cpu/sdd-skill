@@ -1,74 +1,67 @@
 #!/usr/bin/env python3
-"""
-Analyze edge case coverage across spec.md and tasks.md
+"""Analyze edge-case coverage between spec.md and tasks.md."""
 
-This script analyzes how well edge cases from the specification
-are covered by implementation tasks. It identifies:
-- Total edge cases count
-- Explicitly covered edge cases (have dedicated tasks/tests)
-- Implicitly covered edge cases (handled by general logic)
-- Uncovered edge cases (gaps requiring attention)
+from __future__ import annotations
 
-Usage:
-    python3 analyze-edge-cases.py
-
-Output:
-    JSON object with coverage metrics and analysis
-
-Part of: /speckit.analyze workflow
-"""
-
+import argparse
 import json
+from pathlib import Path
 
-# Edge cases from spec.md
-edge_cases = {
-    "E1": {
-        "text": "Browser shortcut conflicts (Cmd+F)",
-        "covered_by": ["FR-004", "T017", "T019"],
-        "coverage": "EXPLICIT"
-    },
-    "E2": {
-        "text": "Rapid key presses",
-        "covered_by": [],
-        "coverage": "IMPLICIT",  # Store state updates handle this
-        "note": "Zustand state updates are atomic"
-    },
-    "E3": {
-        "text": "Cmd/Ctrl+1-6 while help modal open",
-        "covered_by": ["T056"],
-        "coverage": "EXPLICIT"
-    },
-    "E4": {
-        "text": "Empty skill list navigation",
-        "covered_by": ["T062", "T064"],
-        "coverage": "IMPLICIT",  # Component handles out-of-bounds
-        "note": "Component handles bounds checking"
-    },
-    "E5": {
-        "text": "Highlight skill while different skill selected",
-        "covered_by": ["FR-025", "T062", "T064"],
-        "coverage": "EXPLICIT"
-    },
-    "E6": {
-        "text": "Tab navigation when tabs missing",
-        "covered_by": ["T057"],
-        "coverage": "EXPLICIT"
-    },
-    "E7": {
-        "text": "Multiple Escape presses in different contexts",
-        "covered_by": ["T020", "T024", "T031", "T037", "T063", "T071"],
-        "coverage": "EXPLICIT"
-    },
-}
+from sdd_artifact_utils import discover_artifacts, extract_section_items, has_text_coverage, read_text
 
-uncovered = [k for k, v in edge_cases.items() if v["coverage"] == "UNCOVERED"]
-implicit = [k for k, v in edge_cases.items() if v["coverage"] == "IMPLICIT"]
 
-print(json.dumps({
-    "total_edge_cases": len(edge_cases),
-    "explicitly_covered": len([v for v in edge_cases.values() if v["coverage"] == "EXPLICIT"]),
-    "implicitly_covered": len(implicit),
-    "uncovered": uncovered,
-    "uncovered_details": {k: edge_cases[k]["text"] for k in uncovered},
-    "all_edge_cases": edge_cases
-}, indent=2))
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--spec", type=Path, help="Path to spec.md or specify.md")
+    parser.add_argument("--tasks", type=Path, help="Path to tasks.md")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="Project root for auto-discovery")
+    args = parser.parse_args()
+
+    spec_path = args.spec
+    tasks_path = args.tasks
+    if spec_path is None or tasks_path is None:
+        discovered_spec, discovered_tasks = discover_artifacts(args.root)
+        spec_path = spec_path or discovered_spec
+        tasks_path = tasks_path or discovered_tasks
+
+    if spec_path is None or not spec_path.exists():
+        raise SystemExit("spec file not found; pass --spec or run from a Spec Kit feature folder")
+
+    spec_text = read_text(spec_path)
+    tasks_text = read_text(tasks_path) if tasks_path and tasks_path.exists() else ""
+    edge_cases = extract_section_items(
+        spec_text,
+        heading_patterns=[r"edge cases?", r"rules and edge cases", r"failure modes?", r"边界", r"异常"],
+        prefix="E",
+    )
+
+    covered = []
+    uncovered = []
+    for item in edge_cases:
+        payload = {"id": item.item_id, "line": item.line_no, "text": item.text}
+        if has_text_coverage(item, tasks_text):
+            covered.append(payload)
+        else:
+            uncovered.append(payload)
+
+    print(
+        json.dumps(
+            {
+                "spec": str(spec_path),
+                "tasks": str(tasks_path) if tasks_path else None,
+                "total_edge_cases": len(edge_cases),
+                "covered_count": len(covered),
+                "uncovered_count": len(uncovered),
+                "coverage_percent": round((len(covered) / max(len(edge_cases), 1)) * 100, 2),
+                "covered": covered,
+                "uncovered": uncovered,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,5 +1,7 @@
 # Greenfield Workflow: Building from Scratch with SDD
 
+Codex adapter note: references inherited from the original skill may mention Claude or slash commands. In Codex, interpret "Claude" as "Codex" and prefer the lightweight review gate in `SKILL.md` unless the user explicitly enables full Spec Kit.
+
 ## When to Use Greenfield Workflow
 
 Use this workflow when:
